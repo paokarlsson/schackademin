@@ -14,4 +14,4 @@ Höj `VERSION` i `sw.js` när du ändrar en fil, annars visar installerade appar
 
 - Problem: [Lichess öppna databas](https://database.lichess.org/#puzzles), CC0
 - Schackregler: chess.js 0.10.3, se `chess-LICENSE.txt`
-- Typsnitt: Archivo, se `archivo-LICENSE.txt`
+- Typsnitt: Instrument Sans, se `instrument-sans-LICENSE.txt`
