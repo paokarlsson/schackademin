@@ -4,8 +4,8 @@
 
 ## Publicera på GitHub Pages
 
-1. Pusha till `main`.
-2. Öppna Settings > Pages, välj "Deploy from a branch", `main` och `/ (root)`.
+1. Pusha till `main`, så publicerar `.github/workflows/pages.yml` sidan.
+2. Första gången: öppna Settings > Pages och välj "GitHub Actions" under Source.
 3. Appen hamnar på `https://paokarlsson.github.io/schackademin/`.
 
 Höj `VERSION` i `sw.js` när du ändrar en fil, annars visar installerade appar den gamla versionen.
