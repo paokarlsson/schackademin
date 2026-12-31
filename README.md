@@ -1,4 +1,4 @@
-# Schackträning 90 procent
+# Schackademin
 
 1000 schackproblem som anpassar sig så att du klarar ungefär nio av tio. Installerbar webbapp som fungerar offline.
 

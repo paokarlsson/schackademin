@@ -1,5 +1,5 @@
 // Höj versionen när någon fil ändras, så hämtas allt på nytt.
-const VERSION = 'schack90-v3';
+const VERSION = 'schack90-v4';
 const FILER = ['./', 'chess.js', 'niva.js', 'problem.json', 'instrument-sans.woff2', 'manifest.webmanifest', 'ikon-180.png', 'ikon-192.png', 'ikon-512.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(VERSION).then(c => c.addAll(FILER.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
