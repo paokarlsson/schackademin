@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><title>Schackträning 90 procent</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="1000 schackproblem som anpassar sig så att du klarar ungefär nio av tio.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikon-192.png"><link rel="apple-touch-icon" href="ikon-180.png">
+<meta name="apple-mobile-web-app-title" content="Schack 90">
+<meta name="theme-color" content="#ffd23f" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#1c190f" media="(prefers-color-scheme:dark)">
+<style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#1c190f);--ink:light-dark(#17140a,#f7edcf);--on:light-dark(#17140a,#ffd23f);--off:light-dark(#ffd23f,#17140a);--miss:light-dark(#b3141f,#ff8d80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
+main{max-width:1040px;margin:auto;padding:16px max(16px,3vw) 48px}
+h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:8px 0;font-weight:800}
+h2{font-size:22px;margin:32px 0 4px}p{margin:0 0 12px;max-width:62ch}
+button{font:600 16px Archivo,Arial,sans-serif;min-height:48px;border:2px solid var(--ink);border-radius:6px;background:transparent;color:var(--ink);padding:0 16px;cursor:pointer}
+button.m{background:var(--on);color:var(--off)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #2456d6;outline-offset:2px}a{color:inherit}
+#val{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:20px 0}
+#val button{text-align:left;padding:14px 16px;font-size:18px}#val span{display:block;font-weight:400;font-size:15px}
+#sp{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#tal{display:flex;justify-content:space-between;gap:12px;line-height:1.15}
+#tal b{display:block;font-size:26px;font-weight:800}#tal div:last-child{text-align:right}
+#br{display:block;width:100%;border:3px solid #17140a;background:#fff3cc;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+#st{font-size:20px;font-weight:600;line-height:1.3;margin:0;min-height:2.6em}#in{margin:0;overflow-wrap:anywhere}
+.k{display:flex;flex-wrap:wrap;gap:10px}.k button{flex:1 1 130px}
+#ku{display:block;width:100%;height:170px}
+@media(min-width:760px){#sp{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);column-gap:32px}#br{grid-row:1/9;max-height:calc(100vh - 40px);width:auto;max-width:100%;aspect-ratio:1}#sp{align-content:start}.k{align-self:start}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<section id="start" hidden><h1>Schackträning</h1>
+<p>1000 problem från riktiga partier. Appen följer hur det går och väljer problem så att du klarar ungefär nio av tio.</p>
+<p><b>Hur van är du?</b> Valet är bara en startpunkt.</p>
+<div id="val"><button data-r="800">Nybörjare<span>Kan reglerna</span></button><button data-r="1200">Spelar ibland<span>Ser enkla hot och matt</span></button><button data-r="1700">Van spelare<span>Spelar ofta på nätet eller i klubb</span></button><button data-r="2200">Stark spelare<span>Räknar långa varianter</span></button></div></section>
+<section id="spel" hidden><div id="sp">
+<div id="tal"><div>Din nivå<b id="nv"></b></div><div><span id="rl">Rätt</span><b id="pc"></b></div></div>
+<svg id="br" viewBox="0 0 800 800" tabindex="0" role="application" aria-label="Schackbräde. Flytta markören med piltangenterna och välj med Enter."></svg>
+<p id="st" aria-live="polite"></p>
+<p id="in"></p>
+<div class="k"><button id="le">Ledtråd</button><button id="lo">Visa lösning</button><button id="na" class="m" hidden>Nästa problem</button></div>
+</div>
+<h2>Så har det gått</h2><p id="ks"></p><svg id="ku" role="img" aria-label="Svårighetsgrad för de senaste problemen"></svg>
+<h2>Så väljs problemen</h2>
+<p>Varje problem har en rating från Lichess. Rätt höjer din uppskattade nivå och en miss sänker den. Nästa problem hämtas där chansen att du löser det är ungefär 90 %. De första 20 problemen kan pendla mer. Problem du redan sett kan komma tillbaka om de nya passar sämre. Fel drag, ledtråd och visad lösning räknas som miss.</p>
+<p>Resultaten sparas bara i den här webbläsaren. Problemen kommer från <a href="https://database.lichess.org/#puzzles">Lichess öppna databas</a> (CC0).</p>
+<div class="k" style="max-width:420px"><button id="om">Börja om</button><button id="ja" hidden>Ja, radera allt</button></div></section>
+<p id="la">Laddar problemen …</p>
+</main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="p"><circle cx="50" cy="30" r="13"/><path d="M42 42h16c0 16 6 24 14 32H28c8-8 14-16 14-32z"/><path d="M22 74h56v12H22z"/></g>
+<g id="r"><path d="M26 16h11v9h8v-9h10v9h8v-9h11v22l-8 6v24l8 8H26l8-8V44l-8-6z"/><path d="M20 76h60v11H20z"/></g>
+<g id="b"><circle cx="50" cy="14" r="6"/><path d="M50 20c14 10 20 20 20 30 0 8-5 13-9 16l5 9H34l5-9c-4-3-9-8-9-16 0-10 6-20 20-30z"/><path d="M22 75h56v12H22z"/><path d="M50 34v18M42 43h16" fill="none"/></g>
+<g id="n"><path d="M40 14l8 9c18 2 28 18 27 53H33c0-14 14-20 14-31-7 6-13 6-18 12l-10-7c2-12 10-20 17-26z"/><path d="M24 76h56v11H24z"/><circle cx="41" cy="32" r="2"/></g>
+<g id="q"><path d="M16 30l14 20 4-28 13 26 3-30 3 30 13-26 4 28 14-20-10 44H26z"/><circle cx="16" cy="27" r="5"/><circle cx="34" cy="19" r="5"/><circle cx="50" cy="15" r="5"/><circle cx="66" cy="19" r="5"/><circle cx="84" cy="27" r="5"/><path d="M24 76h52v11H24z"/></g>
+<g id="k"><path d="M46 8h8v8h8v8h-8v10h-8V24h-8v-8h8z"/><path d="M50 42c6-12 34-12 32 6-1 12-10 16-10 27H28c0-11-9-15-10-27-2-18 26-18 32-6z"/><path d="M24 76h52v11H24z"/></g>
+</defs></svg>
+<script src="chess.js"></script><script src="niva.js"></script>
+<script>{
+const $=i=>document.getElementById(i),NY='schack90',lugn=matchMedia('(prefers-reduced-motion:reduce)');
+const TEMA={fork:'gaffel',pin:'bindning',skewer:'spett',sacrifice:'offer',discoveredAttack:'avdragsangrepp',discoveredCheck:'avdragsschack',doubleCheck:'dubbelschack',deflection:'bortlockning',attraction:'framlockning',hangingPiece:'oskyddad pjäs',trappedPiece:'instängd pjäs',backRankMate:'matt på sista raden',smotheredMate:'kvävmatt',promotion:'bondeförvandling',advancedPawn:'framskjuten bonde',quietMove:'tyst drag',defensiveMove:'försvarsdrag',zugzwang:'dragtvång',intermezzo:'mellandrag',clearance:'röjning',interference:'avskärmning',xRayAttack:'röntgenangrepp',exposedKing:'utsatt kung',kingsideAttack:'angrepp på kungsflygeln',queensideAttack:'angrepp på damflygeln',rookEndgame:'tornslutspel',pawnEndgame:'bondeslutspel',bishopEndgame:'löparslutspel',knightEndgame:'springarslutspel',queenEndgame:'damslutspel',queenRookEndgame:'slutspel med dam och torn',enPassant:'en passant',castling:'rockad',capturingDefender:'slå försvararen',attackingF2F7:'angrepp mot f2 eller f7',mateIn1:'matt i 1',mateIn2:'matt i 2',mateIn3:'matt i 3',mateIn4:'matt i 4',mateIn5:'matt i 5'};
+const sv=s=>s.replace(/[KQRBN]/g,c=>({K:'K',Q:'D',R:'T',B:'L',N:'S'})[c]);
+let D=[],R=[],S=null,n,c,P,steg,jag,vald=null,mark='',last=[],las=true,klar=false,fel=false,lista=[],tur=0,fv=null,cur=null;
+const spara=()=>{try{localStorage.setItem(NY,JSON.stringify(S))}catch{}};
+const rakna=()=>{n=Niva.ny(S.start);for(const[i,r]of S.h)n=Niva.svar(n,R[i],r)};
+
+// bräde
+const xy=s=>{const x='abcdefgh'.indexOf(s[0]),y=8-s[1];return jag==='w'?[x*100,y*100]:[700-x*100,700-y*100]};
+const ruta=(x,y)=>x<0||y<0||x>7||y>7?null:jag==='w'?'abcdefgh'[x]+(8-y):'abcdefgh'[7-x]+(y+1);
+const rita=flytt=>{let o='',m='';
+for(let y=0;y<8;y++)for(let x=0;x<8;x++){const s=ruta(x,y);if((x+y)%2)o+=`<rect x="${x*100}" y="${y*100}" width="100" height="100" fill="#d08a2e"/>`;
+if(last.includes(s))o+=`<rect x="${x*100}" y="${y*100}" width="100" height="100" fill="#2456d6" opacity=".3"/>`;
+if(s===vald||s===mark)o+=`<rect x="${x*100}" y="${y*100}" width="100" height="100" fill="#2456d6" opacity=".6"/>`;
+if(s===cur)m+=`<rect x="${x*100+4}" y="${y*100+4}" width="92" height="92" fill="none" stroke="#2456d6" stroke-width="8"/>`}
+for(let i=0;i<8;i++)o+=`<text x="${i*100+94}" y="794" text-anchor="end">${ruta(i,7)[0]}</text><text x="5" y="${i*100+26}">${ruta(0,i)[1]}</text>`;
+const mal=vald?c.moves({square:vald,verbose:true}).map(v=>v.to):[];
+for(const f of'abcdefgh')for(let r=1;r<9;r++){const s=f+r,p=c.get(s);const[x,y]=xy(s);
+if(p){const W=p.color==='w';o+=`<use href="#${p.type}" data-p="${s}" x="${x}" y="${y}" fill="${W?'#fff':'#17140a'}" stroke="${W?'#17140a':'#fff3cc'}" stroke-width="${W?5:2.5}"/>`}
+if(mal.includes(s))m+=p?`<circle cx="${x+50}" cy="${y+50}" r="44" fill="none" stroke="#2456d6" stroke-width="8"/>`:`<circle cx="${x+50}" cy="${y+50}" r="15" fill="#2456d6"/>`}
+if(fv)m+=`<rect width="800" height="800" fill="#17140a" opacity=".55"/>`+['q','r','b','n'].map((t,i)=>`<rect x="${i*200+10}" y="310" width="180" height="180" rx="10" fill="#fff3cc"/><use href="#${t}" transform="translate(${i*200+20} 320) scale(1.6)" fill="${jag==='w'?'#fff':'#17140a'}" stroke="#17140a" stroke-width="4"/>`).join('');
+$('br').innerHTML=`<g font-size="26" font-weight="600" fill="#17140a" font-family="Archivo,Arial" stroke-linejoin="round">${o}${m}</g>`;
+if(flytt&&!lugn.matches){const e=$('br').querySelector(`[data-p="${flytt.to}"]`),[a,b]=xy(flytt.from),[d,f]=xy(flytt.to);e?.animate?.([{transform:`translate(${a-d}px,${b-f}px)`},{transform:'none'}],{duration:220,easing:'ease-out'})}};
+const spela=(u,anim=true)=>{const m=c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});if(m){last=[m.from,m.to];vald=null;mark='';lista.push(sv(m.san));rita(anim&&m)}return m};
+const sen=(f,ms)=>{const t=tur;setTimeout(()=>{if(t===tur)f()},ms)};
+
+// problem
+const visa=()=>{const h=S.h,a=h.slice(-30),r=a.filter(x=>x[1]).length;
+$('nv').textContent=Math.round(Niva.rating(n)/10)*10;$('pc').textContent=a.length?Math.round(r/a.length*100)+' %':'–';
+$('rl').textContent=a.length?`Rätt av senaste ${a.length}`:'Rätt hittills';kurva()};
+const ladda=()=>{tur++;P=D[S.nu];c=new Chess(P[1]);jag=c.turn()==='w'?'b':'w';steg=0;last=[];vald=fv=null;mark='';cur=null;lista=[];klar=false;fel=!!S.miss;las=true;
+$('na').hidden=true;$('le').hidden=$('lo').hidden=false;$('le').disabled=$('lo').disabled=true;$('in').textContent='';
+$('st').textContent='Motståndaren drar …';rita();visa();
+sen(()=>{spela(P[2].split(' ')[0]);steg=1;las=false;$('le').disabled=$('lo').disabled=false;$('st').textContent=`${jag==='w'?'Vit':'Svart'} drar. Hitta bästa draget.`},650)};
+const nasta=()=>{S.nu=Niva.valj(n,R,S.h.map(x=>x[0]));S.miss=0;S.klar=0;spara();ladda()};
+const bok=r=>{S.h.push([S.nu,r]);n=Niva.svar(n,R[S.nu],r);S.miss=r?0:1;S.klar=1;spara();visa()};
+const miss=()=>{if(!fel){fel=true;bok(0)}};
+const slut=()=>{las=true;klar=true;if(!fel)bok(1);S.klar=1;spara();$('le').hidden=$('lo').hidden=true;$('na').hidden=false;
+$('st').textContent=fel?'Klart. Det räknas som en miss.':'Rätt löst!';
+const t=P[4].map(x=>TEMA[x]).filter(Boolean),e=$('in');e.textContent=`Rating ${P[3]}${t.length?`, ${t.join(', ')}`:''}. Lösning: ${lista.slice(1).join(' ')} `;
+const a=document.createElement('a');a.href='https://lichess.org/training/'+encodeURIComponent(P[0]);a.textContent='Visa på Lichess';e.append(a)};
+const svara=()=>{const M=P[2].split(' ');las=true;sen(()=>{spela(M[steg]);steg++;las=false;$('st').textContent='Bra! Fortsätt.'},450)};
+const forsok=u=>{const M=P[2].split(' '),r=M[steg],m=spela(u,false);if(!m){vald=null;rita();return}
+const samma=m.from+m.to+(m.promotion||'')===r;
+if(samma||c.in_checkmate()){steg++;if(steg>=M.length||c.in_checkmate())slut();else svara();return}
+las=true;$('st').textContent=`${sv(m.san)} är inte bästa draget. Försök igen.`;miss();
+sen(()=>{c.undo();lista.pop();last=[];rita();las=false},700)};
+const till=s=>{if(!vald||!s)return false;const m=c.moves({square:vald,verbose:true}).filter(v=>v.to===s);if(!m.length)return false;
+if(m[0].promotion){fv=vald+s;vald=null;$('st').textContent='Välj pjäs: dam, torn, löpare eller springare.';rita()}else forsok(vald+s);return true};
+const valjP=i=>{const u=fv;fv=null;forsok(u+'qrbn'[i])};
+const egen=s=>{const p=s&&c.get(s);return p&&p.color===jag};
+
+let drag=null;const br=$('br');
+const pos=e=>{const b=br.getBoundingClientRect();return[(e.clientX-b.left)/b.width*800,(e.clientY-b.top)/b.height*800]};
+br.onpointerdown=e=>{if(las||e.button)return;const[x,y]=pos(e),s=ruta(Math.floor(x/100),Math.floor(y/100));cur=null;
+if(fv){if(y>300&&y<500)valjP(Math.min(3,Math.max(0,Math.floor(x/200))));else{fv=null;rita()}return}
+if(till(s))return;if(egen(s)){const om=vald===s;vald=s;rita();drag={s,x,y,om,el:br.querySelector(`[data-p="${s}"]`)};try{br.setPointerCapture(e.pointerId)}catch{}}else{vald=null;rita()}};
+br.onpointermove=e=>{if(!drag)return;const[x,y]=pos(e);if(!drag.r&&Math.hypot(x-drag.x,y-drag.y)<15)return;if(!drag.r){drag.r=1;drag.el.parentNode.append(drag.el)}drag.el.setAttribute('transform',`translate(${x-drag.x} ${y-drag.y})`)};
+br.onpointerup=e=>{if(!drag)return;const d=drag;drag=null;const[x,y]=pos(e),s=ruta(Math.floor(x/100),Math.floor(y/100));if(d.r){if(s===d.s||!till(s))rita()}else if(d.om){vald=null;rita()}};
+br.onpointercancel=()=>{if(drag){drag=null;rita()}};
+br.onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+if(las)return;if(fv){const i='dtls'.indexOf(e.key.toLowerCase());if(i>=0)valjP(i);return}
+if(d){e.preventDefault();const[x,y]=cur?xy(cur):[400,400];cur=ruta(Math.min(7,Math.max(0,x/100+d[0])),Math.min(7,Math.max(0,y/100+d[1])));rita();const p=c.get(cur);br.setAttribute('aria-label',cur+(p?' '+(p.color==='w'?'vit ':'svart ')+{p:'bonde',n:'springare',b:'löpare',r:'torn',q:'dam',k:'kung'}[p.type]:' tom'))}
+if((e.key==='Enter'||e.key===' ')&&cur){e.preventDefault();if(!till(cur)){vald=egen(cur)?cur:null;rita()}}};
+
+$('le').onclick=()=>{if(las)return;mark=P[2].split(' ')[steg].slice(0,2);vald=null;fv=null;$('st').textContent='Dra den markerade pjäsen.';miss();rita()};
+$('lo').onclick=()=>{if(las)return;miss();las=true;fv=null;$('le').disabled=$('lo').disabled=true;$('st').textContent='Så här löses problemet:';const M=P[2].split(' ');
+const g=()=>{spela(M[steg]);steg++;if(steg>=M.length)slut();else sen(g,800)};g()};
+$('na').onclick=()=>{S.klar=0;nasta()};
+$('val').onclick=e=>{const b=e.target.closest('button');if(!b)return;S={start:+b.dataset.r,h:[],nu:0,miss:0,klar:0};rakna();$('start').hidden=true;$('spel').hidden=false;nasta();scrollTo(0,0)};
+$('om').onclick=()=>{$('ja').hidden=!$('ja').hidden;$('om').textContent=$('ja').hidden?'Börja om':'Avbryt'};
+$('ja').onclick=()=>{tur++;S=null;try{localStorage.removeItem(NY)}catch{}$('ja').hidden=true;$('om').textContent='Börja om';$('spel').hidden=true;$('start').hidden=false;scrollTo(0,0)};
+
+const kurva=()=>{const h=S.h.slice(-60),e=$('ku'),W=e.clientWidth||340,H=170;const tot=S.h.filter(x=>x[1]).length;
+$('ks').textContent=h.length?`${tot} rätt av ${S.h.length} totalt. Fyllda punkter är rätt, kryss är missar. Högre upp är svårare.`:'Här visas dina problem när du har löst det första.';
+if(!h.length){e.innerHTML='';e.style.display='none';return}e.style.display='';
+const v=h.map(x=>R[x[0]]),a=Math.min(...v)-60,b=Math.max(...v)+60,X=i=>48+(h.length<2?0:i*(W-62)/Math.max(19,h.length-1)),Y=r=>12+(b-r)/(b-a)*(H-24);
+let o='';for(const r of[Math.min(...v),Math.max(...v)])o+=`<path d="M44 ${Y(r)}H${W}" stroke="currentColor" opacity=".3"/><text x="0" y="${Y(r)+5}" font-size="14" fill="currentColor">${r}</text>`;
+h.forEach((x,i)=>{const q=X(i),y=Y(v[i]);o+=x[1]?`<circle cx="${q}" cy="${y}" r="4.5" fill="currentColor"/>`:`<path d="M${q-5} ${y-5}l10 10m0-10l-10 10" stroke="var(--miss)" stroke-width="3.5"/>`});e.innerHTML=o};
+const ro=new ResizeObserver(()=>{if(S)kurva()});ro.observe($('ku').parentNode);
+
+fetch('problem.json').then(r=>r.json()).then(j=>{D=j;R=D.map(x=>x[3]);$('la').hidden=true;
+try{S=JSON.parse(localStorage.getItem(NY))}catch{}
+if(S&&Array.isArray(S.h)&&D[S.nu]){rakna();$('spel').hidden=false;if(S.klar&&!S.miss)nasta();else ladda()}else{S=null;$('start').hidden=false}
+}).catch(()=>{$('la').textContent='Problemen kunde inte laddas. Ladda om sidan.'});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}</script></body></html>
