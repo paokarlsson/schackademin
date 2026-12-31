@@ -1,33 +1,40 @@
-// Nivåstyrning: uppskattar spelarens rating och väljer problem med cirka 90 % chans att lösas.
-// Allt räknas fram ur historiken, en lista med [problemindex, 1 = rätt, 0 = miss].
+// Nivåstyrning som en bubbla i en sorterad lista. Problemen ligger från lättast till svårast
+// och spelaren har en plats i listan. Rätt svar bubblar uppåt, en miss bubblar nedåt.
+//
+// Fas 1, skattning: tre frågor med start i mitten och halverade kliv (250, 125, 63 platser).
+// Fas 2, träning: platsen flyttas ned till där chansen att klara problemet är cirka 90 %,
+// och därefter väger en miss nio gånger så tungt som ett rätt svar. Det ger jämvikt vid 90 %.
 const Niva = (() => {
-  const MAL = 0.9;                                   // önskad andel rätt
-  const GAP = 400 * Math.log10(MAL / (1 - MAL));     // 382 poäng under spelaren ger 90 % enligt Elo
-  const G = Array.from({ length: 125 }, (_, i) => 200 + i * 25);
-  const chans = (spelare, problem) => 1 / (1 + 10 ** ((problem - spelare) / 400));
+  const SKATTNING = 3, MITT = 500, GAP = 382;   // 382 ratingpoäng = 90 % enligt Elo
+  const RATT = 1, SVAR = 2;                     // 0 = miss, SVAR = "För svår"
+  const klam = x => Math.max(0, Math.min(999, x));
 
-  function ny(start) {
-    return { p: norm(G.map(g => Math.exp(-(((g - start) / 300) ** 2) / 2))), just: 0 };
+  const ny = (plats = MITT, n = 0) => ({ plats, n });
+
+  function svar(s, r, ratings) {
+    const upp = r === RATT, n = s.n + 1;
+    if (n <= SKATTNING) {
+      const steg = 500 / 2 ** n;
+      let plats = klam(s.plats + (upp ? steg : r === SVAR ? -1.5 * steg : -steg));
+      if (n === SKATTNING) {
+        const mal = ratings[Math.round(plats)] - GAP;
+        plats = Math.max(0, ratings.findIndex(x => x >= mal));
+      }
+      return { plats, n };
+    }
+    // klivet krymper från 12 till 3 platser under de första trettio träningsproblemen
+    const steg = Math.max(3, 12 * 0.95 ** (n - SKATTNING - 1));
+    return { plats: klam(s.plats + (upp ? steg : r === SVAR ? -13 * steg : -9 * steg)), n };
   }
-  function norm(a) { const s = a.reduce((x, y) => x + y, 0); return a.map(x => x / s); }
-  function rating(s) { return s.p.reduce((x, p, i) => x + p * G[i], 0); }
-  function svar(s, problem, ratt) {
-    let p = norm(s.p.map((x, i) => x * (ratt ? chans(G[i], problem) : 1 - chans(G[i], problem))));
-    // lite osäkerhet läggs till varje gång, så att nivån följer med när spelaren utvecklas
-    p = norm(p.map((x, i) => 0.8 * x + 0.1 * (p[i - 1] ?? x) + 0.1 * (p[i + 1] ?? x)));
-    // finjustering mot den verkliga andelen rätt
-    const just = Math.max(-500, Math.min(400, s.just + 30 * ((ratt ? 1 : 0) - MAL)));
-    return { p, just };
-  }
-  const mal = s => rating(s) - GAP + s.just;
-  // historik: problemindex i tur och ordning. Nya problem går före, men ett gammalt får
-  // komma tillbaka efter 40 problem om de nya ligger mer än 100 poäng sämre till.
-  function valj(s, ratings, historik, slump = Math.random) {
-    const m = mal(s), sedda = new Set(historik), nyss = new Set(historik.slice(-40));
-    const fria = ratings.map((r, i) => [Math.abs(r - m) + (sedda.has(i) ? 100 : 0), i])
+
+  // historik: problemindex i tur och ordning. Närmaste grannen i listan väljs, helst en ny.
+  // Ett gammalt problem får komma tillbaka tidigast efter 40 andra.
+  function valj(s, antal, historik, slump = Math.random) {
+    const sedda = new Set(historik), nyss = new Set(historik.slice(-40));
+    const fria = Array.from({ length: antal }, (_, i) => [Math.abs(i - s.plats) + (sedda.has(i) ? 50 : 0), i])
       .filter(x => !nyss.has(x[1])).sort((a, b) => a[0] - b[0]);
     return fria[Math.floor(slump() * 5)][1];
   }
-  return { ny, svar, rating, mal, valj, chans };
+  return { ny, svar, valj, SKATTNING, SVAR };
 })();
 if (typeof module !== 'undefined') module.exports = Niva;
